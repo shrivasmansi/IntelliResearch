@@ -1,0 +1,21 @@
+# Environment variables
+.env
+
+# Python virtual environment
+intelliresearch_env/
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local vector database
+vectorstore/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# System files
+.DS_Store
+Thumbs.db
