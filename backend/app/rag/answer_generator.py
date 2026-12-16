@@ -1,21 +1,27 @@
 import os
+import streamlit as st
+
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-
 from backend.app.rag.retriever import retrieve_documents
+
 
 
 # Load environment variables
 load_dotenv()
 
 
-# Initialize Gemini
+# Get Gemini API key
 api_key = os.getenv("GOOGLE_API_KEY")
 
 if not api_key:
-    raise ValueError("GOOGLE_API_KEY not found in .env file")
+    try:
+        api_key = st.secrets["GOOGLE_API_KEY"]
+    except (KeyError, FileNotFoundError):
+        raise ValueError("GOOGLE_API_KEY is not configured.")
 
 
+# Initialize Gemini
 llm = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     google_api_key=api_key,
@@ -32,7 +38,7 @@ def generate_answer(question):
     if not results:
         return "No relevant information found in the documents."
 
-    # Step 2: Combine retrieved chunks into context
+    # Step 2: Combine retrieved chunks
     context = "\n\n".join(
         result["text"] for result in results
     )
@@ -72,7 +78,7 @@ def generate_answer(question):
     return answer
 
 
-# Run the file directly
+# Run directly
 if __name__ == "__main__":
 
     question = input("Enter your question: ")
@@ -81,3 +87,4 @@ if __name__ == "__main__":
 
     print("\nGenerated Answer:\n")
     print(answer)
+   

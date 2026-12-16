@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
 
@@ -6,28 +8,39 @@ from backend.app.rag.document_loader import load_pdf
 from backend.app.rag.text_chunker import split_documents
 
 
+# Project root directory
+BASE_DIR = Path(__file__).resolve().parents[3]
+
+# PDF path
+PDF_PATH = BASE_DIR / "GenAI_RAG_Sample_Document.pdf"
+
+# Qdrant database path
+DB_PATH = BASE_DIR / "vectorstore" / "qdrant_db"
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
 # Initialize Qdrant
-client = QdrantClient(path="vectorstore/qdrant_db")
+client = QdrantClient(path=str(DB_PATH))
 
 COLLECTION_NAME = "research_documents"
 
 
-# Create collection
+# Create collection only if it does not exist
 def create_collection():
 
-    # Delete old collection if it exists
-    if client.collection_exists(COLLECTION_NAME):
-        client.delete_collection(COLLECTION_NAME)
+    if not client.collection_exists(COLLECTION_NAME):
 
-    client.create_collection(
-        collection_name=COLLECTION_NAME,
-        vectors_config=VectorParams(
-            size=384,
-            distance=Distance.COSINE
+        client.create_collection(
+            collection_name=COLLECTION_NAME,
+            vectors_config=VectorParams(
+                size=384,
+                distance=Distance.COSINE
+            )
         )
-    )
 
-    print("Collection created successfully!")
+        print("Collection created successfully!")
+
+    else:
+        print("Collection already exists!")
 
 
 # Store embeddings
@@ -61,22 +74,31 @@ def store_embeddings(chunks):
     print("Total vectors stored:", len(points))
 
 
-if __name__ == "__main__":
+# Initialize database automatically
+def initialize_vector_store():
 
-    # Load PDF
-    file_path = r"C:\Users\HP\Downloads\GenAI_RAG_Sample_Document.pdf"
+    if client.collection_exists(COLLECTION_NAME):
+        print("Vector database already initialized!")
+        return
 
-    documents = load_pdf(file_path)
+    if not PDF_PATH.exists():
+        raise FileNotFoundError(f"PDF not found: {PDF_PATH}")
 
-    # Split into chunks
+    documents = load_pdf(str(PDF_PATH))
+
     chunks = split_documents(documents)
 
     print("Total chunks:", len(chunks))
 
-    # Create collection
     create_collection()
 
-    # Generate and store embeddings
     store_embeddings(chunks)
 
-    client.close()
+
+if __name__ == "__main__":
+
+    try:
+        initialize_vector_store()
+
+    finally:
+        client.close()

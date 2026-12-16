@@ -1,5 +1,15 @@
+import sys
+from pathlib import Path
+
 import streamlit as st
-import requests
+
+# Add project root to Python path
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+
+# Import RAG answer generator
+from backend.app.rag.answer_generator import generate_answer
+
 
 # Page configuration
 st.set_page_config(
@@ -7,6 +17,7 @@ st.set_page_config(
     page_icon="🔬",
     layout="centered"
 )
+
 
 # Application title
 st.title("🔬 IntelliResearch")
@@ -17,11 +28,15 @@ st.write(
     "and get AI-generated answers using RAG."
 )
 
+st.divider()
+
+
 # User input
 question = st.text_input(
     "Enter your question:",
     placeholder="What is Machine Learning?"
 )
+
 
 # Ask button
 if st.button("Ask Question"):
@@ -31,23 +46,22 @@ if st.button("Ask Question"):
         with st.spinner("Researching your question..."):
 
             try:
-                response = requests.post(
-                    "http://127.0.0.1:8000/ask",
-                    json={"question": question},
-                    timeout=120
-                )
-
-                response.raise_for_status()
-
-                result = response.json()
+                answer = generate_answer(question)
 
                 st.success("Answer generated successfully!")
 
                 st.subheader("Answer")
-                st.write(result["answer"])
+                st.write(answer)
 
-            except requests.exceptions.RequestException as e:
-                st.error(f"API connection error: {e}")
+            except Exception as e:
+
+                st.error(f"Error generating answer: {e}")
 
     else:
-        st.warning("Please enter a question.")
+
+        st.warning("Please enter your question.")
+
+
+st.divider()
+
+st.caption("Powered by RAG, Qdrant, Sentence Transformers and Gemini AI.")
